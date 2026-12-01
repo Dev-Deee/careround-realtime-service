@@ -56,7 +56,7 @@ A second instance (to see the Redis backplane): add `--server.port=8089`.
 ```json
 { "schemaVersion": 1,
   "kind": "ALERT_RAISED | ALERT_RESOLVED | ALERT_ACKNOWLEDGED | ALERT_ESCALATED",
-  "alertId": "<Alert.publicId, null for ALERT_RESOLVED>",
+  "alertId": "<Alert.publicId; null for the ward-wide ALERT_RESOLVED of an emergency>",
   "eventId": "<Kafka record key / Alert.sourceEventId>",
   "type": "PATIENT_EMERGENCY_DECLARED",
   "wardId": "<ward publicId or null>",

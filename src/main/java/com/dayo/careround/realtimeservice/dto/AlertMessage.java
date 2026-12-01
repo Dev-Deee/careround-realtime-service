@@ -9,7 +9,7 @@ import java.util.UUID;
  * added upstream is not forwarded until it is added here.
  *
  * @param kind     ALERT_RAISED | ALERT_RESOLVED | ALERT_ACKNOWLEDGED | ALERT_ESCALATED (kept as a string so a new kind is routed, not dropped)
- * @param alertId  Alert.publicId; null for ALERT_RESOLVED
+ * @param alertId  Alert.publicId; null for the ward-wide ALERT_RESOLVED of an emergency
  * @param eventId  Kafka record key of the source event (Alert.sourceEventId)
  * @param wardId   ward publicId; null when the ward could not be resolved (routed to the admin topic)
  * @param targetUserId  the one staff member (user id = JWT sub) a targeted alert is for; null for ward alerts.
