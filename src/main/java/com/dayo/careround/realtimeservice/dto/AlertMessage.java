@@ -8,7 +8,7 @@ import java.util.UUID;
  * Ids only: no names, no clinical detail. This record is also what is pushed to STOMP clients, so a field
  * added upstream is not forwarded until it is added here.
  *
- * @param kind     ALERT_RAISED | ALERT_RESOLVED | ALERT_ACKNOWLEDGED (kept as a string so a new kind is routed, not dropped)
+ * @param kind     ALERT_RAISED | ALERT_RESOLVED | ALERT_ACKNOWLEDGED | ALERT_ESCALATED (kept as a string so a new kind is routed, not dropped)
  * @param alertId  Alert.publicId; null for ALERT_RESOLVED
  * @param eventId  Kafka record key of the source event (Alert.sourceEventId)
  * @param wardId   ward publicId; null when the ward could not be resolved (routed to the admin topic)
@@ -17,6 +17,7 @@ import java.util.UUID;
  * @param severity      CRITICAL | HIGH | INFO (string, so a new value is forwarded, not dropped); null on older messages
  * @param requiresAck   whether the alert must be acknowledged; null on older messages
  * @param taskPublicId  the care task the alert is about; null otherwise
+ * @param escalationLevel 0 original, 1 charge-nurse copy, 2 admins; null on older messages
  */
 public record AlertMessage(
         Integer schemaVersion,
@@ -31,5 +32,6 @@ public record AlertMessage(
         UUID targetUserId,
         String severity,
         Boolean requiresAck,
-        UUID taskPublicId
+        UUID taskPublicId,
+        Integer escalationLevel
 ) {}
