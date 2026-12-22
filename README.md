@@ -39,7 +39,7 @@ A second instance (to see the Redis backplane): add `--server.port=8089`.
 | Destination | Allowed |
 |---|---|
 | `/topic/wards/{wardPublicId}` | DOCTOR/NURSE whose token `assignedWardId` is that ward; ADMIN (logged) |
-| `/topic/admin/alerts` | ADMIN (logged). Alerts whose ward could not be resolved |
+| `/topic/admin/alerts` | ADMIN (logged). Alerts whose ward could not be resolved, and `ALERT_ESCALATED` |
 | `/topic/users/{userId}` | only the user whose JWT `sub` is `{userId}`. **Not** ADMIN, not anyone else: admins read other people's alerts through the API (`GET /api/v1/alerts/...`), never the live feed |
 | anything else, or a malformed ward/user id | nobody |
 
@@ -55,8 +55,8 @@ A second instance (to see the Redis backplane): add `--server.port=8089`.
 
 ```json
 { "schemaVersion": 1,
-  "kind": "ALERT_RAISED | ALERT_RESOLVED | ALERT_ACKNOWLEDGED",
-  "alertId": "<Alert.publicId, null for ALERT_RESOLVED>",
+  "kind": "ALERT_RAISED | ALERT_RESOLVED | ALERT_ACKNOWLEDGED | ALERT_ESCALATED",
+  "alertId": "<Alert.publicId; null for the ward-wide ALERT_RESOLVED of an emergency>",
   "eventId": "<Kafka record key / Alert.sourceEventId>",
   "type": "PATIENT_EMERGENCY_DECLARED",
   "wardId": "<ward publicId or null>",
@@ -66,14 +66,17 @@ A second instance (to see the Redis backplane): add `--server.port=8089`.
   "targetUserId": "<userId or null>",
   "severity": "CRITICAL | HIGH | INFO (null on older messages)",
   "requiresAck": true,
-  "taskPublicId": "<care task publicId or null>" }
+  "taskPublicId": "<care task publicId or null>",
+  "escalationLevel": 0 }
 ```
 
-Ids only, no names or clinical detail. `targetUserId` present → **only** `/topic/users/{targetUserId}` (a targeted
+Ids only, no names or clinical detail. `escalationLevel`: 0 original, 1 charge-nurse copy, 2 admins (null on older
+messages). `ALERT_ESCALATED` **always** → `/topic/admin/alerts`, whatever its `wardId`. For every other kind: `targetUserId` present → **only** `/topic/users/{targetUserId}` (a targeted
 alert never goes to the ward topic); otherwise `wardId` present → `/topic/wards/{wardId}`; null → `/topic/admin/alerts`.
 `type` carries the alert type (`PATIENT_EMERGENCY_DECLARED`, `MEDICATION_OVERDUE`, `TASK_OVERDUE`,
 `MEDICATION_ADMINISTERED`, ...). A
-message that is not JSON, or lacks `kind`, `eventId` or `patientId`, is logged (`Dropping malformed alert message`) and
+message that is not JSON, or lacks `kind`, `eventId` or `patientId` (`patientId` may be null only for `ALERT_ESCALATED`: a manually escalated
+task or round, with `type` `TASK` or `ROUND`), is logged (`Dropping malformed alert message`) and
 dropped. Clients receive exactly the fields above; a field added upstream is not forwarded until `AlertMessage` adds it.
 
 ## Errors

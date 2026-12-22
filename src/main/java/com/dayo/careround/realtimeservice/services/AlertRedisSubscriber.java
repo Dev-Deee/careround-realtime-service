@@ -51,7 +51,8 @@ public class AlertRedisSubscriber implements MessageListener {
         if (alert.eventId() == null || alert.eventId().isBlank()) {
             throw new IllegalArgumentException("eventId is required");
         }
-        if (alert.patientId() == null) {
+        // A manual escalation of a TASK or ROUND has no patient.
+        if (alert.patientId() == null && !AlertBroadcastService.ALERT_ESCALATED.equals(alert.kind())) {
             throw new IllegalArgumentException("patientId is required");
         }
     }

@@ -19,13 +19,16 @@ public class AlertBroadcastService {
     public static final String WARD_TOPIC_PREFIX = "/topic/wards/";
     public static final String ADMIN_ALERTS_TOPIC = "/topic/admin/alerts";
     public static final String USER_TOPIC_PREFIX = "/topic/users/";
+    public static final String ALERT_ESCALATED = "ALERT_ESCALATED";
 
     private final SimpMessagingTemplate messagingTemplate;
     private final ObjectMapper objectMapper;
 
     // Targeted alerts go only to their recipient's personal topic. Ward alerts go to that ward's topic; alerts whose
     // ward could not be resolved go to admins.
+    // ALERT_ESCALATED is for the admins whatever ward or person the alert was for.
     public static String destinationFor(AlertMessage alert) {
+        if (ALERT_ESCALATED.equals(alert.kind())) return ADMIN_ALERTS_TOPIC;
         if (alert.targetUserId() != null) return USER_TOPIC_PREFIX + alert.targetUserId();
         return alert.wardId() != null ? WARD_TOPIC_PREFIX + alert.wardId() : ADMIN_ALERTS_TOPIC;
     }
