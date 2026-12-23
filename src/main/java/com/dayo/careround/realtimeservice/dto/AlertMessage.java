@@ -18,6 +18,8 @@ import java.util.UUID;
  * @param requiresAck   whether the alert must be acknowledged; null on older messages
  * @param taskPublicId  the care task the alert is about; null otherwise
  * @param escalationLevel 0 original, 1 charge-nurse copy, 2 admins; null on older messages
+ * @param escalatedAlertId on the one message that acknowledges or resolves an event the admins were told about: the
+ *                      alertId of their ALERT_ESCALATED. Such a message goes to the admin topic as well. null otherwise
  */
 public record AlertMessage(
         Integer schemaVersion,
@@ -33,5 +35,6 @@ public record AlertMessage(
         String severity,
         Boolean requiresAck,
         UUID taskPublicId,
-        Integer escalationLevel
+        Integer escalationLevel,
+        UUID escalatedAlertId
 ) {}

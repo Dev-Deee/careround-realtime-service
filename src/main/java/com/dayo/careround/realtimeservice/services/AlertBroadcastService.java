@@ -1,5 +1,8 @@
 package com.dayo.careround.realtimeservice.services;
 
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import com.dayo.careround.realtimeservice.dto.AlertMessage;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -33,13 +36,23 @@ public class AlertBroadcastService {
         return alert.wardId() != null ? WARD_TOPIC_PREFIX + alert.wardId() : ADMIN_ALERTS_TOPIC;
     }
 
+    // Where the alert was going before, plus the admins when it closes something they were told about (level 2).
+    // notification-service marks exactly one message per closure, so the admins hear it once.
+    public static Set<String> destinationsFor(AlertMessage alert) {
+        Set<String> destinations = new LinkedHashSet<>(List.of(destinationFor(alert)));
+        boolean closed = "ALERT_ACKNOWLEDGED".equals(alert.kind()) || "ALERT_RESOLVED".equals(alert.kind());
+        if (closed && alert.escalatedAlertId() != null) destinations.add(ADMIN_ALERTS_TOPIC);
+        return destinations;
+    }
+
     public void broadcast(AlertMessage alert) throws JsonProcessingException {
-        String destination = destinationFor(alert);
-        SimpMessageHeaderAccessor headers = SimpMessageHeaderAccessor.create();
-        headers.setContentType(MimeTypeUtils.APPLICATION_JSON);
-        headers.setLeaveMutable(true);
-        messagingTemplate.send(destination,
-                MessageBuilder.createMessage(objectMapper.writeValueAsBytes(alert), headers.getMessageHeaders()));
-        log.info("Pushed {} eventId={} to {}", alert.kind(), alert.eventId(), destination);
+        byte[] body = objectMapper.writeValueAsBytes(alert);
+        for (String destination : destinationsFor(alert)) {
+            SimpMessageHeaderAccessor headers = SimpMessageHeaderAccessor.create();
+            headers.setContentType(MimeTypeUtils.APPLICATION_JSON);
+            headers.setLeaveMutable(true);
+            messagingTemplate.send(destination, MessageBuilder.createMessage(body, headers.getMessageHeaders()));
+            log.info("Pushed {} eventId={} to {}", alert.kind(), alert.eventId(), destination);
+        }
     }
 }

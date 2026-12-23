@@ -39,7 +39,7 @@ A second instance (to see the Redis backplane): add `--server.port=8089`.
 | Destination | Allowed |
 |---|---|
 | `/topic/wards/{wardPublicId}` | DOCTOR/NURSE whose token `assignedWardId` is that ward; ADMIN (logged) |
-| `/topic/admin/alerts` | ADMIN (logged). Alerts whose ward could not be resolved, and `ALERT_ESCALATED` |
+| `/topic/admin/alerts` | ADMIN (logged). Alerts whose ward could not be resolved, `ALERT_ESCALATED`, and the `ALERT_ACKNOWLEDGED` / `ALERT_RESOLVED` that closes an escalation (`escalatedAlertId` set) |
 | `/topic/users/{userId}` | only the user whose JWT `sub` is `{userId}`. **Not** ADMIN, not anyone else: admins read other people's alerts through the API (`GET /api/v1/alerts/...`), never the live feed |
 | anything else, or a malformed ward/user id | nobody |
 
@@ -67,12 +67,15 @@ A second instance (to see the Redis backplane): add `--server.port=8089`.
   "severity": "CRITICAL | HIGH | INFO (null on older messages)",
   "requiresAck": true,
   "taskPublicId": "<care task publicId or null>",
-  "escalationLevel": 0 }
+  "escalationLevel": 0,
+  "escalatedAlertId": "<alertId of the ALERT_ESCALATED this message closes, or null>" }
 ```
 
 Ids only, no names or clinical detail. `escalationLevel`: 0 original, 1 charge-nurse copy, 2 admins (null on older
 messages). `ALERT_ESCALATED` **always** → `/topic/admin/alerts`, whatever its `wardId`. For every other kind: `targetUserId` present → **only** `/topic/users/{targetUserId}` (a targeted
 alert never goes to the ward topic); otherwise `wardId` present → `/topic/wards/{wardId}`; null → `/topic/admin/alerts`.
+An `ALERT_ACKNOWLEDGED` or `ALERT_RESOLVED` with `escalatedAlertId` goes to `/topic/admin/alerts` **as well**: `escalatedAlertId` is
+the `alertId` of the `ALERT_ESCALATED` it closes. A manual escalation of an alert is not closed this way; an admin resolves it.
 `type` carries the alert type (`PATIENT_EMERGENCY_DECLARED`, `MEDICATION_OVERDUE`, `TASK_OVERDUE`,
 `MEDICATION_ADMINISTERED`, ...). A
 message that is not JSON, or lacks `kind`, `eventId` or `patientId` (`patientId` may be null only for `ALERT_ESCALATED`: a manually escalated
