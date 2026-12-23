@@ -17,35 +17,35 @@ import static org.mockito.Mockito.*;
 class AdminFeedRoutingTest {
 
     private static final String ADMIN = "/topic/admin/alerts";
-    private final UUID ward = UUID.randomUUID(), user = UUID.randomUUID();
+    private final UUID ward = UUID.randomUUID(), user = UUID.randomUUID(), lead = UUID.randomUUID();
 
-    private AlertMessage message(String kind, UUID target, Integer level) {
+    private AlertMessage message(String kind, UUID target, UUID escalated) {
         return new AlertMessage(1, kind, UUID.randomUUID(), "e", "TASK_OVERDUE", ward, UUID.randomUUID(), null, null, target,
-                "HIGH", true, null, level);
+                "HIGH", true, null, 2, escalated);
     }
 
     @Test
     void aClosedLevelTwoAlertGoesToItsOwnTopicAndToTheAdmins() {
         for (String kind : new String[]{"ALERT_ACKNOWLEDGED", "ALERT_RESOLVED"}) {
-            assertThat(AlertBroadcastService.destinationsFor(message(kind, null, 2))).containsExactly("/topic/wards/" + ward, ADMIN);
-            assertThat(AlertBroadcastService.destinationsFor(message(kind, user, 2))).containsExactly("/topic/users/" + user, ADMIN);
+            assertThat(AlertBroadcastService.destinationsFor(message(kind, null, lead))).containsExactly("/topic/wards/" + ward, ADMIN);
+            assertThat(AlertBroadcastService.destinationsFor(message(kind, user, lead))).containsExactly("/topic/users/" + user, ADMIN);
         }
     }
 
     @Test
     void nothingElseReachesTheAdminsThatDidNotBefore() {
-        for (Integer level : new Integer[]{null, 0, 1}) {
-            assertThat(AlertBroadcastService.destinationsFor(message("ALERT_ACKNOWLEDGED", null, level))).containsExactly("/topic/wards/" + ward);
-            assertThat(AlertBroadcastService.destinationsFor(message("ALERT_RESOLVED", user, level))).containsExactly("/topic/users/" + user);
+        {
+            assertThat(AlertBroadcastService.destinationsFor(message("ALERT_ACKNOWLEDGED", null, null))).containsExactly("/topic/wards/" + ward);
+            assertThat(AlertBroadcastService.destinationsFor(message("ALERT_RESOLVED", user, null))).containsExactly("/topic/users/" + user);
         }
-        assertThat(AlertBroadcastService.destinationsFor(message("ALERT_RAISED", null, 2))).containsExactly("/topic/wards/" + ward);
-        assertThat(AlertBroadcastService.destinationsFor(message("ALERT_ESCALATED", null, 2))).containsExactly(ADMIN);
+        assertThat(AlertBroadcastService.destinationsFor(message("ALERT_RAISED", null, lead))).containsExactly("/topic/wards/" + ward);
+        assertThat(AlertBroadcastService.destinationsFor(message("ALERT_ESCALATED", null, lead))).containsExactly(ADMIN);
     }
 
     @Test
     void eachDestinationGetsTheMessageOnce() throws Exception {
         SimpMessagingTemplate template = mock(SimpMessagingTemplate.class);
-        AlertMessage alert = message("ALERT_RESOLVED", null, 2);
+        AlertMessage alert = message("ALERT_RESOLVED", null, lead);
         new AlertBroadcastService(template, new ObjectMapper()).broadcast(alert);
         verify(template).send(eq("/topic/wards/" + ward), any(Message.class));
         verify(template).send(eq(ADMIN), any(Message.class));

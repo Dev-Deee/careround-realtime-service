@@ -36,12 +36,12 @@ public class AlertBroadcastService {
         return alert.wardId() != null ? WARD_TOPIC_PREFIX + alert.wardId() : ADMIN_ALERTS_TOPIC;
     }
 
-    // Where the alert was going before, plus the admins when one that had reached them (level 2) is acknowledged or
-    // resolved: they were told it was open, so they are told it no longer is.
+    // Where the alert was going before, plus the admins when it closes something they were told about (level 2).
+    // notification-service marks exactly one message per closure, so the admins hear it once.
     public static Set<String> destinationsFor(AlertMessage alert) {
         Set<String> destinations = new LinkedHashSet<>(List.of(destinationFor(alert)));
         boolean closed = "ALERT_ACKNOWLEDGED".equals(alert.kind()) || "ALERT_RESOLVED".equals(alert.kind());
-        if (closed && alert.escalationLevel() != null && alert.escalationLevel() == 2) destinations.add(ADMIN_ALERTS_TOPIC);
+        if (closed && alert.escalatedAlertId() != null) destinations.add(ADMIN_ALERTS_TOPIC);
         return destinations;
     }
 

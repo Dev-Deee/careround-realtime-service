@@ -38,7 +38,7 @@ class AlertRedisSubscriberTest {
     @Test
     void nullWardRoutesToAdminTopic() {
         AlertMessage alert = new AlertMessage(1, "ALERT_RAISED", UUID.randomUUID(), "e1", "PATIENT_EMERGENCY_DECLARED",
-                null, UUID.randomUUID(), null, null, null, null, null, null, null);
+                null, UUID.randomUUID(), null, null, null, null, null, null, null, null);
         assertThat(AlertBroadcastService.destinationFor(alert)).isEqualTo("/topic/admin/alerts");
     }
 
