@@ -12,12 +12,15 @@ recover it from notification-service's replay endpoint.
 
 ## Run
 
-Needs `careround-redis` (root `docker-compose.yml`) and a `.env` with `JWT_PUBLIC_KEY` (same value as the other services;
+Needs `careround-redis` (careround-api-gateway, `infra/bootstrap.sh`) and a `.env` with `JWT_PUBLIC_KEY` (same value as the other services;
 copy `.env.example` to `.env`).
 
 ```bash
-./mvnw clean package -DskipTests && java -jar target/careround-realtime-service-0.0.1-SNAPSHOT.jar
+./mvnw clean package -DskipTests && java -XX:+ExitOnOutOfMemoryError -jar target/careround-realtime-service-0.0.1-SNAPSHOT.jar
 ```
+
+The whole system in containers: `careround-api-gateway/infra/up.sh`. After an `OutOfMemoryError` the service exits; its container is then started again.
+
 
 A second instance (to see the Redis backplane): add `--server.port=8089`.
 
