@@ -1,5 +1,10 @@
 package com.dayo.careround.realtimeservice.security;
 
+import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyString;
+import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import com.dayo.careround.realtimeservice.services.EndedSessions;
 import com.dayo.careround.realtimeservice.services.SessionExpiryService;
 import io.jsonwebtoken.Jwts;
 import org.junit.jupiter.api.BeforeAll;
@@ -51,10 +56,23 @@ class StompAuthChannelInterceptorTest {
         otherKeys = generator.generateKeyPair();
     }
 
+    private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
+    @SuppressWarnings("unchecked")
+    private final ValueOperations<String, String> values = mock(ValueOperations.class);
+
     @BeforeEach
     void setUp() {
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.get(anyString())).thenReturn(null);
         sessions = new SessionExpiryService(mock(MessageChannel.class), Clock.systemUTC());
-        interceptor = new StompAuthChannelInterceptor(new JwtVerificationService(keys.getPublic()), sessions);
+        interceptor = new StompAuthChannelInterceptor(new JwtVerificationService(keys.getPublic()), sessions, new EndedSessions(redis, sessions));
+    }
+
+    @Test
+    void aSwitchedOffAccountCannotConnect() {
+        when(values.get(anyString())).thenReturn("off");
+        assertThatThrownBy(() -> interceptor.preSend(connect("s1", bearer(token("NURSE", WARD_A))), channel))
+                .hasStackTraceContaining(EndedSessions.REASON);
     }
 
     @Test

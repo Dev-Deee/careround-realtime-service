@@ -63,11 +63,23 @@ public class SessionExpiryService {
         expiries.forEach((sessionId, expiresAt) -> {
             if (!expiresAt.isAfter(now) && expiries.remove(sessionId, expiresAt)) {
                 log.info("Closing STOMP session {}: token expired at {}", sessionId, expiresAt);
-                StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.ERROR);
-                accessor.setMessage(EXPIRED_REASON);
-                accessor.setSessionId(sessionId);
-                clientOutboundChannel.send(MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders()));
+                send(sessionId, EXPIRED_REASON);
             }
         });
+    }
+
+    /** Ends a connection before its token runs out. */
+    public void close(String sessionId, String reason) {
+        expiries.remove(sessionId);
+        log.info("Closing STOMP session {}: {}", sessionId, reason);
+        send(sessionId, reason);
+    }
+
+    // Spring closes the socket after an ERROR frame.
+    private void send(String sessionId, String reason) {
+        StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.ERROR);
+        accessor.setMessage(reason);
+        accessor.setSessionId(sessionId);
+        clientOutboundChannel.send(MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders()));
     }
 }
