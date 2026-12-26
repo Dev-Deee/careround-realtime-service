@@ -80,7 +80,8 @@ A second instance (to see the Redis backplane): add `--server.port=8089`.
 Ids only, no names or clinical detail. `escalationLevel`: 0 original, 1 charge-nurse copy, 2 admins (null on older
 messages). `ALERT_ESCALATED` **always** → `/topic/admin/alerts`, whatever its `wardId`. For every other kind: `targetUserId` present → **only** `/topic/users/{targetUserId}` (a targeted
 alert never goes to the ward topic); otherwise `wardId` present → `/topic/wards/{wardId}`; null → `/topic/admin/alerts`.
-An `ALERT_ACKNOWLEDGED` or `ALERT_RESOLVED` with `escalatedAlertId` goes to `/topic/admin/alerts` **as well**: `escalatedAlertId` is
+`ALERT_REASSIGNED` tells the old charge nurse that an alert went to whoever is in charge now (who gets `ALERT_RAISED`).
+An `ALERT_ACKNOWLEDGED`, `ALERT_RESOLVED` or `ALERT_ADMIN_ANSWERED` (an administrator is phoning the ward; it still rings there) with `escalatedAlertId` goes to `/topic/admin/alerts` **as well**: `escalatedAlertId` is
 the `alertId` of the `ALERT_ESCALATED` it closes. A manual escalation of an alert is not closed this way; an admin resolves it.
 `type` carries the alert type (`PATIENT_EMERGENCY_DECLARED`, `MEDICATION_OVERDUE`, `TASK_OVERDUE`,
 `MEDICATION_ADMINISTERED`, ...). A
