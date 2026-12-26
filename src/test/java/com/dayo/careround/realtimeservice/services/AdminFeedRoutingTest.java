@@ -26,7 +26,7 @@ class AdminFeedRoutingTest {
 
     @Test
     void aClosedLevelTwoAlertGoesToItsOwnTopicAndToTheAdmins() {
-        for (String kind : new String[]{"ALERT_ACKNOWLEDGED", "ALERT_RESOLVED"}) {
+        for (String kind : new String[]{"ALERT_ACKNOWLEDGED", "ALERT_RESOLVED", "ALERT_ADMIN_ANSWERED"}) {
             assertThat(AlertBroadcastService.destinationsFor(message(kind, null, lead))).containsExactly("/topic/wards/" + ward, ADMIN);
             assertThat(AlertBroadcastService.destinationsFor(message(kind, user, lead))).containsExactly("/topic/users/" + user, ADMIN);
         }

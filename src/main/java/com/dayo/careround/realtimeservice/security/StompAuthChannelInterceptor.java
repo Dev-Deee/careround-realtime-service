@@ -1,5 +1,7 @@
 package com.dayo.careround.realtimeservice.security;
 
+import java.time.Instant;
+import com.dayo.careround.realtimeservice.services.EndedSessions;
 import com.dayo.careround.realtimeservice.services.AlertBroadcastService;
 import com.dayo.careround.realtimeservice.services.SessionExpiryService;
 import io.jsonwebtoken.Claims;
@@ -39,6 +41,7 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
 
     private final JwtVerificationService jwtVerificationService;
     private final SessionExpiryService sessionExpiryService;
+    private final EndedSessions endedSessions;
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
@@ -71,9 +74,15 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
             throw new BadCredentialsException("Invalid or expired token");
         }
 
+        UUID userId = UUID.fromString(claims.getSubject());
+        Instant issuedAt = claims.getIssuedAt() == null ? null : claims.getIssuedAt().toInstant();
+        if (endedSessions.isEnded(userId, issuedAt)) {
+            throw new BadCredentialsException(EndedSessions.REASON);
+        }
         JwtAuthenticationToken authentication = toAuthentication(claims);
         accessor.setUser(authentication);
         sessionExpiryService.register(accessor.getSessionId(), claims.getExpiration().toInstant());
+        endedSessions.register(accessor.getSessionId(), userId, issuedAt);
     }
 
     private void authorizeSubscribe(StompHeaderAccessor accessor) {

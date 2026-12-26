@@ -40,7 +40,8 @@ public class AlertBroadcastService {
     // notification-service marks exactly one message per closure, so the admins hear it once.
     public static Set<String> destinationsFor(AlertMessage alert) {
         Set<String> destinations = new LinkedHashSet<>(List.of(destinationFor(alert)));
-        boolean closed = "ALERT_ACKNOWLEDGED".equals(alert.kind()) || "ALERT_RESOLVED".equals(alert.kind());
+        // An administrator's answer closes it for the other administrators, while the ward goes on ringing.
+        boolean closed = Set.of("ALERT_ACKNOWLEDGED", "ALERT_RESOLVED", "ALERT_ADMIN_ANSWERED").contains(alert.kind());
         if (closed && alert.escalatedAlertId() != null) destinations.add(ADMIN_ALERTS_TOPIC);
         return destinations;
     }

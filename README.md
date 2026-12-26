@@ -29,6 +29,7 @@ A second instance (to see the Redis backplane): add `--server.port=8089`.
 | `app.realtime.redis-channel` | `careround.alerts` | Redis channel to subscribe to |
 | `app.realtime.allowed-origins` | `http://localhost:*` | comma-separated origin patterns for the `/ws` handshake |
 | `app.realtime.session-sweep-ms` | `30000` | how often sessions past their token `exp` are closed |
+| `app.realtime.ended-sweep-ms` | `5000` | how often connections of switched-off accounts, or from before a new password, are closed |
 | `app.realtime.heartbeat-ms` | `10000` | STOMP heart-beat interval both ways; `0` disables |
 
 ## Connecting
@@ -52,6 +53,8 @@ A second instance (to see the Redis backplane): add `--server.port=8089`.
   traffic on idle sockets. A client that negotiated heart-beats and then goes silent is closed by the server.
 - Tokens last 15 minutes and a socket can outlive one. Each session's `exp` is recorded at CONNECT; the sweep sends
   `ERROR: Access token expired: refresh the token and reconnect` and closes the socket. Refresh, then reconnect.
+- **Ended sessions:** `ERROR: This session was ended: log in again` when an administrator switched the account off or the person chose
+  a new password (Redis `careround:session-end:{userId}`, written by auth-service). Do not refresh: log in. With Redis away nobody is cut off.
 - `assignedWardId` is set at registration (and verified against ward-service). Staff who move ward must log in again.
 
 ## Message contract (Redis → STOMP, `schemaVersion: 1`, additive only)
@@ -77,7 +80,8 @@ A second instance (to see the Redis backplane): add `--server.port=8089`.
 Ids only, no names or clinical detail. `escalationLevel`: 0 original, 1 charge-nurse copy, 2 admins (null on older
 messages). `ALERT_ESCALATED` **always** → `/topic/admin/alerts`, whatever its `wardId`. For every other kind: `targetUserId` present → **only** `/topic/users/{targetUserId}` (a targeted
 alert never goes to the ward topic); otherwise `wardId` present → `/topic/wards/{wardId}`; null → `/topic/admin/alerts`.
-An `ALERT_ACKNOWLEDGED` or `ALERT_RESOLVED` with `escalatedAlertId` goes to `/topic/admin/alerts` **as well**: `escalatedAlertId` is
+`ALERT_REASSIGNED` tells the old charge nurse that an alert went to whoever is in charge now (who gets `ALERT_RAISED`).
+An `ALERT_ACKNOWLEDGED`, `ALERT_RESOLVED` or `ALERT_ADMIN_ANSWERED` (an administrator is phoning the ward; it still rings there) with `escalatedAlertId` goes to `/topic/admin/alerts` **as well**: `escalatedAlertId` is
 the `alertId` of the `ALERT_ESCALATED` it closes. A manual escalation of an alert is not closed this way; an admin resolves it.
 `type` carries the alert type (`PATIENT_EMERGENCY_DECLARED`, `MEDICATION_OVERDUE`, `TASK_OVERDUE`,
 `MEDICATION_ADMINISTERED`, ...). A
